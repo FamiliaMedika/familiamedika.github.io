@@ -150,6 +150,10 @@
     }else if(r.type==='SKS'){
       html+=row('Tanggal periksa',tgl(d.exam_date));
       html+=row('Istirahat',esc(d.rest_days)+' hari ('+tgl(d.rest_start)+' s/d '+tgl(d.rest_end)+')');
+    }else if(r.type==='SKBS'){
+      html+=row('Tanggal periksa',tgl(d.exam_date));
+      if(d.purpose)html+=row('Keperluan',esc(d.purpose));
+      html+=row('Kesimpulan',esc(d.conclusion||'Sehat'));
     }
     if(cancelled)html+=row('Dibatalkan',tgl(r.cancelled_at));
     html+='</dl><p class="note">Cocokkan data di atas dengan dokumen yang Anda terima. Bila ada perbedaan (nama, nomor, obat, diagnosis, atau nominal), dokumen tersebut kemungkinan telah diubah.'+
