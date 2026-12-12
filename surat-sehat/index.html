@@ -221,6 +221,9 @@
 
     <label for="pekerjaan">Pekerjaan</label>
     <input id="pekerjaan" required placeholder="Contoh: Karyawan Swasta">
+
+    <label for="wa">Nomor WhatsApp</label>
+    <input id="wa" type="tel" inputmode="tel" required autocomplete="tel" placeholder="08xxxxxxxxxx" maxlength="20">
   </div>
 
   <div class="card">
@@ -266,6 +269,7 @@
 <footer>Familia Medika — Sahabat Sehat Keluarga di Rumah · Mangunan, Yogyakarta</footer>
 
 <script>
+const RME_ENDPOINT = 'https://tegsvhbhdyeqqlhbbjpz.supabase.co/functions/v1/public-patient-register';
 const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxaBlCxKVb8RuMttKY0qwcGP-51wee7s0koN-xA8iuYRNLBwFFEdJ4Q4Dfv-RyQ5E1BwA/exec';
 
 const keperluanEl = document.getElementById('keperluan');
@@ -300,12 +304,13 @@ document.getElementById('intakeForm').addEventListener('submit', function(e){
   const kelamin = document.getElementById('kelamin').value;
   const alamat = document.getElementById('alamat').value.trim();
   const pekerjaan = document.getElementById('pekerjaan').value.trim();
+  const wa = document.getElementById('wa').value.trim();
   const keperluanPilihan = keperluanEl.value;
   const keperluan = keperluanPilihan === 'Lainnya' ? keperluanLainEl.value.trim() : keperluanPilihan;
   const tglPeriksa = document.getElementById('tglPeriksa').value;
   const consent = document.getElementById('consent').checked;
 
-  if(!nama || !tglLahir || !kelamin || !alamat || !pekerjaan || !keperluan || !tglPeriksa || !consent){
+  if(!nama || !tglLahir || !kelamin || !alamat || !pekerjaan || wa.replace(/\D/g,'').length < 9 || !keperluan || !tglPeriksa || !consent){
     errEl.style.display = 'block';
     return;
   }
@@ -323,18 +328,26 @@ document.getElementById('intakeForm').addEventListener('submit', function(e){
       jenisKelamin: kelamin,
       alamat: alamat,
       pekerjaan: pekerjaan,
+      noWa: wa,
       keperluan: keperluan,
       tanggalPeriksa: fmtDate(tglPeriksa),
       waktuPemeriksaan: fmtTime(nowHHMM()) + ' WIB',
     }
   };
 
-  fetch(WEB_APP_URL, {
+  // Identitas juga langsung masuk rekam medis (RME FamiCare); bila gagal, pengajuan tetap jalan lewat Apps Script.
+  const toRme = fetch(RME_ENDPOINT, {
+    method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ source: 'SURAT_SEHAT', consent: true, full_name: nama, birth_date: tglLahir, gender: kelamin,
+      address: alamat, occupation: pekerjaan, phone: wa, purpose: keperluan, exam_date: tglPeriksa }),
+  }).catch(() => null);
+
+  Promise.all([fetch(WEB_APP_URL, {
     method: 'POST',
     mode: 'no-cors',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify(payload),
-  }).then(() => {
+  }), toRme]).then(() => {
     document.getElementById('intakeForm').parentElement.classList.add('hidden');
     document.querySelector('.steps').classList.add('hidden');
     document.getElementById('successView').style.display = 'block';
@@ -356,7 +369,7 @@ document.getElementById('intakeForm').addEventListener('submit', function(e){
     if(el.tagName==='SELECT'){for(var i=0;i<el.options.length;i++){if(el.options[i].text.toLowerCase()===String(v).toLowerCase()){el.selectedIndex=i;break}}}
     else el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));};
   set('nama',p.get('nama'));set('tglLahir',p.get('lahir'));set('kelamin',p.get('jk'));
-  set('alamat',p.get('alamat'));set('pekerjaan',p.get('pekerjaan'));
+  set('alamat',p.get('alamat'));set('pekerjaan',p.get('pekerjaan'));set('wa',p.get('wa'));
   set('tglPeriksa',p.get('periksa'));set('tglMulai',p.get('mulai')||p.get('periksa'));
   history.replaceState(null,'',location.pathname+location.search);
 })();
