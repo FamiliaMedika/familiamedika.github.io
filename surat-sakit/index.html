@@ -233,6 +233,15 @@
     <label for="tglPeriksa">Tanggal Periksa</label>
     <input id="tglPeriksa" type="date" required>
 
+    <label for="tempat">Tempat Pemeriksaan</label>
+    <select id="tempat" required>
+      <option value="" disabled selected>Pilih tempat pemeriksaan</option>
+      <option value="Klinik">Datang ke klinik</option>
+      <option value="Rumah Pasien">Dokter datang ke rumah (home visit)</option>
+      <option value="Lainnya">Lainnya</option>
+    </select>
+    <input id="tempatLain" placeholder="Sebutkan tempatnya, mis. kantor / sekolah" maxlength="80" style="margin-top:8px;display:none">
+
     <label>Lama Istirahat (hari)</label>
     <div class="rest-picker" id="restPicker">
       <button type="button" data-v="1">1</button>
@@ -269,6 +278,9 @@
 <footer>Familia Medika — Sahabat Sehat Keluarga di Rumah · Mangunan, Yogyakarta</footer>
 
 <script>
+document.getElementById('tempat').addEventListener('change', (e) => {
+  const lain = document.getElementById('tempatLain'); lain.style.display = e.target.value === 'Lainnya' ? 'block' : 'none'; lain.required = e.target.value === 'Lainnya';
+});
 const RME_ENDPOINT = 'https://tegsvhbhdyeqqlhbbjpz.supabase.co/functions/v1/public-patient-register';
 const WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbwJ1ss-gy4rk4mL1o4kRDlWi7bIwBk8iFQeLhdjutt1Ae265KPFtIa3BDOOPfz--csMGA/exec';
 
@@ -324,10 +336,12 @@ document.getElementById('intakeForm').addEventListener('submit', function(e){
   const pekerjaan = document.getElementById('pekerjaan').value.trim();
   const wa = document.getElementById('wa').value.trim();
   const tglPeriksa = document.getElementById('tglPeriksa').value;
+  const tempat = document.getElementById('tempat').value;
+  const tempatLain = document.getElementById('tempatLain').value.trim();
   const tglMulai = document.getElementById('tglMulai').value;
   const consent = document.getElementById('consent').checked;
 
-  if(!nama || !tglLahir || !kelamin || !alamat || !pekerjaan || wa.replace(/\D/g,'').length < 9 || !tglPeriksa || !restValue || !tglMulai || !consent){
+  if(!nama || !tglLahir || !kelamin || !alamat || !pekerjaan || wa.replace(/\D/g,'').length < 9 || !tglPeriksa || !tempat || (tempat === 'Lainnya' && !tempatLain) || !restValue || !tglMulai || !consent){
     errEl.style.display = 'block';
     return;
   }
@@ -347,6 +361,7 @@ document.getElementById('intakeForm').addEventListener('submit', function(e){
       pekerjaan: pekerjaan,
       noWa: wa,
       tanggalPeriksa: fmtDate(tglPeriksa),
+      tempatPemeriksaan: tempat === 'Lainnya' ? 'Lainnya: ' + tempatLain : tempat,
       waktuPemeriksaan: fmtTime(nowHHMM()) + ' WIB',
       lamaIstirahat: restValue,
       tanggalMulaiIzin: fmtDate(tglMulai),
@@ -357,7 +372,7 @@ document.getElementById('intakeForm').addEventListener('submit', function(e){
   const toRme = fetch(RME_ENDPOINT, {
     method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ source: 'SURAT_SAKIT', consent: true, full_name: nama, birth_date: tglLahir, gender: kelamin,
-      address: alamat, occupation: pekerjaan, phone: wa, exam_date: tglPeriksa, rest_days: restValue, rest_start: tglMulai }),
+      address: alamat, occupation: pekerjaan, phone: wa, exam_date: tglPeriksa, place: tempat, place_other: tempatLain, rest_days: restValue, rest_start: tglMulai }),
   }).catch(() => null);
 
   Promise.all([fetch(WEBHOOK_URL, {

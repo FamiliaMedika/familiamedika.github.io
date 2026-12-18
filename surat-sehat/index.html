@@ -244,6 +244,15 @@
     <label for="tglPeriksa">Tanggal Periksa</label>
     <input id="tglPeriksa" type="date" required>
 
+    <label for="tempat">Tempat Pemeriksaan</label>
+    <select id="tempat" required>
+      <option value="" disabled selected>Pilih tempat pemeriksaan</option>
+      <option value="Klinik">Datang ke klinik</option>
+      <option value="Rumah Pasien">Dokter datang ke rumah (home visit)</option>
+      <option value="Lainnya">Lainnya</option>
+    </select>
+    <input id="tempatLain" placeholder="Sebutkan tempatnya, mis. kantor / sekolah" maxlength="80" style="margin-top:8px;display:none">
+
     <div class="consent">
       <input type="checkbox" id="consent" required>
       <label for="consent" style="margin:0;font-weight:500">
@@ -269,6 +278,9 @@
 <footer>Familia Medika — Sahabat Sehat Keluarga di Rumah · Mangunan, Yogyakarta</footer>
 
 <script>
+document.getElementById('tempat').addEventListener('change', (e) => {
+  const lain = document.getElementById('tempatLain'); lain.style.display = e.target.value === 'Lainnya' ? 'block' : 'none'; lain.required = e.target.value === 'Lainnya';
+});
 const RME_ENDPOINT = 'https://tegsvhbhdyeqqlhbbjpz.supabase.co/functions/v1/public-patient-register';
 const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxaBlCxKVb8RuMttKY0qwcGP-51wee7s0koN-xA8iuYRNLBwFFEdJ4Q4Dfv-RyQ5E1BwA/exec';
 
@@ -308,9 +320,11 @@ document.getElementById('intakeForm').addEventListener('submit', function(e){
   const keperluanPilihan = keperluanEl.value;
   const keperluan = keperluanPilihan === 'Lainnya' ? keperluanLainEl.value.trim() : keperluanPilihan;
   const tglPeriksa = document.getElementById('tglPeriksa').value;
+  const tempat = document.getElementById('tempat').value;
+  const tempatLain = document.getElementById('tempatLain').value.trim();
   const consent = document.getElementById('consent').checked;
 
-  if(!nama || !tglLahir || !kelamin || !alamat || !pekerjaan || wa.replace(/\D/g,'').length < 9 || !keperluan || !tglPeriksa || !consent){
+  if(!nama || !tglLahir || !kelamin || !alamat || !pekerjaan || wa.replace(/\D/g,'').length < 9 || !keperluan || !tglPeriksa || !tempat || (tempat === 'Lainnya' && !tempatLain) || !consent){
     errEl.style.display = 'block';
     return;
   }
@@ -331,6 +345,7 @@ document.getElementById('intakeForm').addEventListener('submit', function(e){
       noWa: wa,
       keperluan: keperluan,
       tanggalPeriksa: fmtDate(tglPeriksa),
+      tempatPemeriksaan: tempat === 'Lainnya' ? 'Lainnya: ' + tempatLain : tempat,
       waktuPemeriksaan: fmtTime(nowHHMM()) + ' WIB',
     }
   };
@@ -339,7 +354,7 @@ document.getElementById('intakeForm').addEventListener('submit', function(e){
   const toRme = fetch(RME_ENDPOINT, {
     method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ source: 'SURAT_SEHAT', consent: true, full_name: nama, birth_date: tglLahir, gender: kelamin,
-      address: alamat, occupation: pekerjaan, phone: wa, purpose: keperluan, exam_date: tglPeriksa }),
+      address: alamat, occupation: pekerjaan, phone: wa, purpose: keperluan, exam_date: tglPeriksa, place: tempat, place_other: tempatLain }),
   }).catch(() => null);
 
   Promise.all([fetch(WEB_APP_URL, {
